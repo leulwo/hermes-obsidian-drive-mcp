@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "obsidian": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/hermes-obsidian-drive-mcp/dist/src/launcher.js"
+      ]
+    }
+  }
+}

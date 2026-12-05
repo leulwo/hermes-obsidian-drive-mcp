@@ -1,26 +1,26 @@
-# Hermes Obsidian Drive MCP
+# Obsidian Drive MCP
 
-Connect Hermes Agent directly to the Google Drive vault synced by Richard Xiong's Obsidian Google Drive Sync plugin. This project includes both:
+Connect **any MCP-compatible AI agent** (Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, Gemini CLI, Codex CLI, Hermes, and more) directly to the Google Drive vault synced by Richard Xiong's Obsidian Google Drive Sync plugin. This project includes both:
 
-- a focused MCP connector for reading and safely editing Markdown notes; and
-- a Hermes skill that teaches the agent how to use those tools safely.
+- a focused **MCP server** (stdio) for reading, searching, and safely editing Markdown notes; and
+- a portable **Agent Skill** ([skills/obsidian-drive-mcp/SKILL.md](skills/obsidian-drive-mcp/SKILL.md)) compatible with `SKILL.md`-based agents and skill registries (Agensi, Claude Code, Cursor, Codex, Hermes, etc.).
 
-It does not require Obsidian on the server, rclone, a second vault copy, or changes to Richard's plugin.
+It does not require Obsidian on a server, rclone, a second vault copy, or changes to Richard's plugin.
 
 ```text
 Obsidian on PC ─ Richard's plugin ─┐
-                                  ├─ Google Drive ─ Obsidian Drive MCP ─ Hermes
+                                  ├─ Google Drive ─ Obsidian Drive MCP ─ Any AI Agent
 Obsidian on phone ─ Richard's plugin ┘
 ```
 
-## Quick start: Windows
+## Quick start (Windows, macOS, Linux)
 
 Requirements: Node.js 22 or newer, a Google account already syncing the vault, and a Google Cloud OAuth **Desktop app** client.
 
 1. In Google Cloud Console, create/select a project, enable the Google Drive API, then create OAuth credentials with application type **Desktop app**. Keep the client ID and secret private.
-2. In PowerShell, open this project folder and run:
+2. In your terminal, open this project folder and run:
 
-```powershell
+```bash
 npm install
 npm run build
 npm run setup
@@ -31,15 +31,72 @@ Setup asks for your OAuth client ID and secret (secret input is hidden in an int
 
 The default timezone is UTC. Enter an IANA name such as `Europe/London` or a fixed UTC offset such as `+4` or `-05:30`. Configuration and tokens are saved locally; after setup, the MCP does not need Google credentials in environment variables.
 
-Optional local smoke test:
+Optional local smoke test with the MCP Inspector:
 
-```powershell
+```bash
 npx @modelcontextprotocol/inspector node dist/src/launcher.js
 ```
 
-## Install the connector in Hermes
+## Connect to any MCP client
 
-Build and set up the connector first. Then, on the machine that runs Hermes, add it with Hermes' MCP command:
+Build and set up the connector first (`npm run build && npm run setup && npm run doctor`). Then register `dist/src/launcher.js` in your agent or IDE.
+
+> On Windows, use forward slashes (`C:/path/to/...`) or escaped backslashes (`C:\\path\\to\\...`) in JSON configs.
+
+### Standard `mcpServers` JSON (Claude Desktop, Cursor, Windsurf, Gemini CLI, Antigravity)
+
+Copy [mcp.example.json](mcp.example.json) into your client's MCP configuration and replace the path with your local clone's absolute path:
+
+```json
+{
+  "mcpServers": {
+    "obsidian": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/hermes-obsidian-drive-mcp/dist/src/launcher.js"
+      ]
+    }
+  }
+}
+```
+
+Common config file locations:
+- **Claude Desktop**: `%APPDATA%\Claude\claude_desktop_config.json` (Windows) or `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
+- **Cursor**: `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global)
+- **Windsurf**: `~/.codeium/windsurf/mcp_config.json`
+- **Gemini CLI**: `~/.gemini/settings.json`
+
+### Claude Code
+
+```bash
+claude mcp add obsidian -- node /absolute/path/to/hermes-obsidian-drive-mcp/dist/src/launcher.js
+```
+
+### VS Code / GitHub Copilot (`.vscode/mcp.json`)
+
+```json
+{
+  "servers": {
+    "obsidian": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/absolute/path/to/hermes-obsidian-drive-mcp/dist/src/launcher.js"
+      ]
+    }
+  }
+}
+```
+
+### Codex CLI (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.obsidian]
+command = "node"
+args = ["/absolute/path/to/hermes-obsidian-drive-mcp/dist/src/launcher.js"]
+```
+
+### Hermes Agent
 
 ```bash
 hermes mcp add obsidian --command node --args /path/to/hermes-obsidian-drive-mcp/dist/src/launcher.js
@@ -47,30 +104,25 @@ hermes mcp test obsidian
 hermes mcp list
 ```
 
-For example, if installed at `/opt/hermes-obsidian-drive-mcp`:
-
-```bash
-hermes mcp add obsidian --command node --args /opt/hermes-obsidian-drive-mcp/dist/src/launcher.js
-hermes mcp test obsidian
-```
-
-Hermes may ask which tools to enable; choose all 11 or select your preferred set. Start a new Hermes session after registration so it loads the connector tools. Hermes' MCP support and CLI are documented in the [Hermes MCP guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/features/mcp.md).
+Hermes may ask which tools to enable; choose all 11 or select your preferred set. Start a new Hermes session after registration so it loads the connector tools. See the [Hermes MCP guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/features/mcp.md).
 
 If using YAML instead of the CLI, merge the contents of [hermes-config.example.yaml](hermes-config.example.yaml) into the existing `mcp_servers:` map. Do not add a second nested `mcp_servers:` key.
 
-## Install the Hermes skill
+## Install the Agent Skill
 
-The skill is in `skills/obsidian-drive-mcp/SKILL.md`. It instructs Hermes to search before opening many notes, carry versions into writes, recover safely from conflicts, prefer patches/appends, and respect deletion and sync limitations.
+The portable skill lives in [skills/obsidian-drive-mcp/SKILL.md](skills/obsidian-drive-mcp/SKILL.md). It teaches any agent to check local time via `vault_context`, search before opening many notes, carry Drive versions into writes, recover safely from conflicts, prefer patches/appends, and respect deletion and sync boundaries.
 
-Install the skill from the public repository with Hermes' skill tap:
-
-```bash
-hermes skills tap add leulwo/hermes-obsidian-drive-mcp
-hermes skills install leulwo/hermes-obsidian-drive-mcp/obsidian-drive-mcp
-hermes skills list
-```
-
-Start a new session after installing it. See the [Hermes skills guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/guides/work-with-skills.md) for tap and skill-management details. You can also copy the skill directory to `~/.hermes/skills/obsidian-drive-mcp/`.
+- **Universal `skills` CLI** (Claude Code, Cursor, Codex, Gemini CLI, etc.):
+  ```bash
+  npx skills add leulwo/hermes-obsidian-drive-mcp
+  ```
+- **Manual copy**: copy `skills/obsidian-drive-mcp/` into your agent's skill directory (e.g. `~/.agents/skills/obsidian-drive-mcp/`, `~/.claude/skills/obsidian-drive-mcp/`, `~/.cursor/skills/obsidian-drive-mcp/`, or `~/.hermes/skills/obsidian-drive-mcp/`).
+- **Hermes tap**:
+  ```bash
+  hermes skills tap add leulwo/hermes-obsidian-drive-mcp
+  hermes skills install leulwo/hermes-obsidian-drive-mcp/obsidian-drive-mcp
+  hermes skills list
+  ```
 
 ## VPS deployment
 
@@ -94,9 +146,9 @@ npm run doctor
 ```
 
 4. Open the authorization URL printed by setup in your PC browser. The tunnel forwards Google's callback back to the VPS.
-5. Register and test the MCP as shown above.
+5. Register and test the MCP in your agent as shown above.
 
-Configuration and OAuth tokens are stored under `~/.config/hermes-obsidian-drive-mcp/` on Linux. Keep these files private; restrict them to the Hermes account (`chmod 700 ~/.config/hermes-obsidian-drive-mcp && chmod 600 ~/.config/hermes-obsidian-drive-mcp/config.json ~/.config/hermes-obsidian-drive-mcp/token.json`). If you instead copy an already-authorized config from another machine, transfer it only over a secure channel and apply the same permissions. The config contains the OAuth client secret and the token file contains a refresh token.
+Configuration and OAuth tokens are stored under `~/.config/hermes-obsidian-drive-mcp/` on Linux. Keep these files private; restrict them to the service user (`chmod 700 ~/.config/hermes-obsidian-drive-mcp && chmod 600 ~/.config/hermes-obsidian-drive-mcp/config.json ~/.config/hermes-obsidian-drive-mcp/token.json`). If you instead copy an already-authorized config from another machine, transfer it only over a secure channel and apply the same permissions. The config contains the OAuth client secret and the token file contains a refresh token.
 
 ### Updating an existing VPS install
 
@@ -104,14 +156,14 @@ After a tagged GitHub Release is published, keep the existing install available 
 
 ```bash
 cd /opt
-git clone --branch v1.1.0 --depth 1 https://github.com/leulwo/hermes-obsidian-drive-mcp.git hermes-obsidian-drive-mcp-v1.1.0
-cd /opt/hermes-obsidian-drive-mcp-v1.1.0
+git clone --branch v1.1.1 --depth 1 https://github.com/leulwo/hermes-obsidian-drive-mcp.git hermes-obsidian-drive-mcp-v1.1.1
+cd /opt/hermes-obsidian-drive-mcp-v1.1.1
 npm ci
 npm run build
 npm run doctor
 ```
 
-The OAuth config/token stay in `/root/.config/hermes-obsidian-drive-mcp/`; do not replace or copy them during a code update. Once doctor passes, change the existing Hermes `obsidian` server command to `node` with args `/opt/hermes-obsidian-drive-mcp-v1.1.0/dist/src/launcher.js`, then run `hermes mcp test obsidian` and start a fresh Hermes session. Keep the old project directory until the new connector is verified. The launcher is what enables the optional release check/update at startup.
+The OAuth config/token stay in `~/.config/hermes-obsidian-drive-mcp/`; do not replace or copy them during a code update. Once doctor passes, update your agent's `obsidian` server command to point to `/opt/hermes-obsidian-drive-mcp-v1.1.1/dist/src/launcher.js` and start a fresh agent session. Keep the old project directory until the new connector is verified. The launcher is what enables the optional release check/update at startup.
 
 For later releases, you can either repeat this side-by-side deployment with the new tag, or use `npm run update` from a clean clone of this official repository. Auto-update is opt-in and also requires that clean Git clone; it will not update a copied/non-Git install.
 
@@ -125,7 +177,7 @@ Google OAuth apps left in **Testing** status may have refresh tokens that expire
 - `note_history`: inspect Drive revisions.
 - `delete_note`: enabled by default; it moves notes to Google Drive trash (not permanent deletion). Set `OBSIDIAN_ALLOW_DELETE=false` or `allowDelete: false` in config to disable it.
 
-The connector intentionally does not create notes in Drive. Create a new note inside Obsidian, push it with Richard's plugin, then Hermes can read and edit it. This avoids relying on the plugin to adopt externally created files.
+The connector intentionally does not create notes in Drive. Create a new note inside Obsidian, push it with Richard's plugin, then your agent can read and edit it. This avoids relying on the plugin to adopt externally created files.
 
 On a conflict, reread the note and reconcile newer phone/PC edits before retrying. Never blindly overwrite a newer version. Writes go to Google Drive immediately; visibility on phone and PC still depends on when Richard's plugin next pulls changes. Do not assume an open Obsidian device has already refreshed.
 

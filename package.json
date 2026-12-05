@@ -1,14 +1,26 @@
 {
   "name": "hermes-obsidian-drive-mcp",
-  "version": "1.1.1",
-  "description": "Hermes-first MCP bridge for Obsidian vaults synced by Richard Xiong's Google Drive Sync plugin",
+  "version": "1.2.0",
+  "description": "Universal MCP server and agent skill for Obsidian vaults synced by Richard Xiong's Google Drive Sync plugin",
   "author": "VaporGrid",
   "repository": {
     "type": "git",
     "url": "https://github.com/leulwo/hermes-obsidian-drive-mcp.git"
   },
   "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "obsidian",
+    "google-drive",
+    "agent-skills",
+    "ai-agent"
+  ],
   "type": "module",
+  "bin": {
+    "obsidian-drive-mcp": "dist/src/launcher.js",
+    "hermes-obsidian-drive-mcp": "dist/src/launcher.js"
+  },
   "private": true,
   "engines": {
     "node": ">=22"
